@@ -1,36 +1,26 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 
-// This component will render the canvas and manage its direct interactions
-// The actual drawing logic will be encapsulated in the PlanningCanvas class
 function CanvasContainer({
   canvasRef,
-  elements,
-  setElements, // Passed from App.js to allow Canvas to update elements
-  currentTool,
-  fillColor,
-  strokeColor,
-  strokeWidth,
-  gridVisible,
-  snapToGrid,
   onClearCanvas,
   onUndoLast,
   onZoomIn,
   onZoomOut,
   onToggleGrid,
   onToggleSnap,
-  planningCanvasInstance // The ref to the PlanningCanvas class instance
+  gridVisible,
+  snapToGrid,
+  planningCanvasInstance
 }) {
 
   // Effect to handle canvas resizing
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !planningCanvasInstance.current) return;
 
     const resizeCanvas = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
       if (planningCanvasInstance.current) {
-        planningCanvasInstance.current.redraw();
+        planningCanvasInstance.current.resizeCanvas();
       }
     };
 
@@ -40,43 +30,29 @@ function CanvasContainer({
     return () => {
       window.removeEventListener('resize', resizeCanvas);
     };
-  }, [canvasRef, planningCanvasInstance]); // Depend on canvasRef and the instance
-
-  // Effect to update PlanningCanvas instance properties when props change
-  useEffect(() => {
-    if (planningCanvasInstance.current) {
-      planningCanvasInstance.current.elements = elements;
-      planningCanvasInstance.current.currentTool = currentTool;
-      planningCanvasInstance.current.fillColor = fillColor;
-      planningCanvasInstance.current.strokeColor = strokeColor;
-      planningCanvasInstance.current.strokeWidth = strokeWidth;
-      planningCanvasInstance.current.gridVisible = gridVisible;
-      planningCanvasInstance.current.snapToGrid = snapToGrid;
-      planningCanvasInstance.current.redraw();
-    }
-  }, [elements, currentTool, fillColor, strokeColor, strokeWidth, gridVisible, snapToGrid, planningCanvasInstance]);
-
+  }, [canvasRef, planningCanvasInstance]);
 
   return (
     <div className="canvas-container">
       <canvas ref={canvasRef} id="canvas"></canvas>
 
       <div className="canvas-overlay">
-        <button className="overlay-btn" onClick={onClearCanvas}>
+        <button className="overlay-btn" onClick={onClearCanvas} title="Clear canvas">
           🗑️ Clear
         </button>
-        <button className="overlay-btn" onClick={onUndoLast}>
+        <button className="overlay-btn" onClick={onUndoLast} title="Undo last action">
           ↶ Undo
         </button>
-        <button className="overlay-btn" onClick={onZoomIn}>
+        <button className="overlay-btn" onClick={onZoomIn} title="Zoom in">
           🔍 Zoom In
         </button>
-        <button className="overlay-btn" onClick={onZoomOut}>
+        <button className="overlay-btn" onClick={onZoomOut} title="Zoom out">
           🔎 Zoom Out
         </button>
         <button
           className="overlay-btn"
           onClick={onToggleGrid}
+          title="Toggle grid visibility"
           style={{
             background: gridVisible ? 'rgba(72, 187, 120, 0.9)' : 'rgba(255, 255, 255, 0.9)',
             color: gridVisible ? 'white' : 'black',
@@ -87,6 +63,7 @@ function CanvasContainer({
         <button
           className="overlay-btn"
           onClick={onToggleSnap}
+          title="Toggle snap to grid"
           style={{
             background: snapToGrid ? 'rgba(72, 187, 120, 0.9)' : 'rgba(255, 255, 255, 0.9)',
             color: snapToGrid ? 'white' : 'black',

@@ -40,6 +40,20 @@ function Sidebar({
             ⭕ Circle
           </button>
           <button
+            className={`tool-btn ${currentTool === 'start' ? 'active' : ''}`}
+            onClick={() => onToolChange('start')}
+            data-tool="start"
+          >
+            🟢 Start
+          </button>
+          <button
+            className={`tool-btn ${currentTool === 'end' ? 'active' : ''}`}
+            onClick={() => onToolChange('end')}
+            data-tool="end"
+          >
+            🔴 End
+          </button>
+          <button
             className={`tool-btn ${currentTool === 'line' ? 'active' : ''}`}
             onClick={() => onToolChange('line')}
             data-tool="line"
@@ -65,35 +79,40 @@ function Sidebar({
 
       <div className="tool-section">
         <h3>🎨 Styling</h3>
-        <label>Fill Color:</label>
+        <label htmlFor="fillColor">Fill Color:</label>
         <input
           type="color"
           className="color-picker"
           id="fillColor"
+          aria-label="Fill color"
           value={fillColor}
           onChange={onFillColorChange}
         />
         <br />
         <br />
-        <label>Stroke Color:</label>
+        <label htmlFor="strokeColor">Stroke Color:</label>
         <input
           type="color"
           className="color-picker"
           id="strokeColor"
+          aria-label="Stroke color"
           value={strokeColor}
           onChange={onStrokeColorChange}
         />
         <br />
         <br />
-        <label>Stroke Width:</label>
+        <label htmlFor="strokeWidth">Stroke Width:</label>
         <input
           type="range"
           className="slider"
           id="strokeWidth"
+          aria-label="Stroke width"
           min="1"
           max="10"
           value={strokeWidth}
           onChange={onStrokeWidthChange}
+          aria-valuemin="1"
+          aria-valuemax="10"
         />
       </div>
 

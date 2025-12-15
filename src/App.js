@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import './App.css'; // Or import component-specific CSS files
+import './App.css';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import CanvasContainer from './components/CanvasContainer';
@@ -13,13 +13,12 @@ function App() {
   const [strokeWidth, setStrokeWidth] = useState(2);
   const [gridVisible, setGridVisible] = useState(true);
   const [snapToGrid, setSnapToGrid] = useState(true);
-  const canvasRef = useRef(null); // Ref to access the canvas DOM element
-  const planningCanvasInstance = useRef(null); // Ref to hold the PlanningCanvas class instance
+  const canvasRef = useRef(null);
+  const planningCanvasInstance = useRef(null);
 
-  // Initialize PlanningCanvas instance after component mounts
+  // Initialize PlanningCanvas instance only once
   useEffect(() => {
-    if (canvasRef.current) {
-      // Pass necessary state and setters to the PlanningCanvas instance
+    if (canvasRef.current && !planningCanvasInstance.current) {
       planningCanvasInstance.current = new PlanningCanvas(
         canvasRef.current,
         elements,
@@ -31,12 +30,10 @@ function App() {
         gridVisible,
         snapToGrid
       );
-      // Re-render canvas when elements change
-      planningCanvasInstance.current.redraw();
     }
-  }, [elements, currentTool, fillColor, strokeColor, strokeWidth, gridVisible, snapToGrid]); // Dependencies
+  }, []); // Empty dependency array - run only once on mount
 
-  // Update PlanningCanvas instance properties when React state changes
+  // Update PlanningCanvas instance properties when state changes
   useEffect(() => {
     if (planningCanvasInstance.current) {
       planningCanvasInstance.current.elements = elements;
@@ -46,10 +43,18 @@ function App() {
       planningCanvasInstance.current.strokeWidth = strokeWidth;
       planningCanvasInstance.current.gridVisible = gridVisible;
       planningCanvasInstance.current.snapToGrid = snapToGrid;
-      planningCanvasInstance.current.redraw(); // Redraw on relevant state changes
+      planningCanvasInstance.current.redraw();
     }
   }, [elements, currentTool, fillColor, strokeColor, strokeWidth, gridVisible, snapToGrid]);
 
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (planningCanvasInstance.current?.cleanup) {
+        planningCanvasInstance.current.cleanup();
+      }
+    };
+  }, []);
 
   const handleToolChange = (tool) => {
     setCurrentTool(tool);
@@ -68,32 +73,28 @@ function App() {
   };
 
   const handleLoadTemplate = (templateType) => {
-    // This logic will be moved into the PlanningCanvas class or a helper
-    // For now, directly manipulate elements state
     let newElements = [];
     switch (templateType) {
       case 'flowchart':
         newElements = [
-          {type: 'rectangle', x: 100, y: 50, width: 120, height: 60, fillColor: '#4299e1', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 160, y: 85, text: 'Start', fillColor: '#ffffff'},
+          {type: 'ellipse', x: 160, y: 80, rx: 60, ry: 30, fillColor: '#4299e1', strokeColor: '#2d3748', strokeWidth: 2, label: 'Start', labelColor: '#ffffff'},
           {type: 'arrow', x1: 160, y1: 110, x2: 160, y2: 170, strokeColor: '#2d3748', strokeWidth: 2},
           {type: 'rectangle', x: 100, y: 180, width: 120, height: 60, fillColor: '#48bb78', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 160, y: 215, text: 'Process', fillColor: '#ffffff'},
+          {type: 'text', x: 140, y: 215, text: 'Process', fillColor: '#ffffff'},
           {type: 'arrow', x1: 160, y1: 240, x2: 160, y2: 300, strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'rectangle', x: 100, y: 310, width: 120, height: 60, fillColor: '#ed8936', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 160, y: 345, text: 'End', fillColor: '#ffffff'}
+          {type: 'ellipse', x: 160, y: 340, rx: 60, ry: 30, fillColor: '#ed8936', strokeColor: '#2d3748', strokeWidth: 2, label: 'End', labelColor: '#ffffff'}
         ];
         break;
       case 'mindmap':
         newElements = [
           {type: 'circle', x: 300, y: 200, radius: 50, fillColor: '#9f7aea', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 290, y: 205, text: 'Main Idea', fillColor: '#ffffff'},
+          {type: 'text', x: 275, y: 205, text: 'Main Idea', fillColor: '#ffffff'},
           {type: 'line', x1: 350, y1: 200, x2: 450, y2: 150, strokeColor: '#2d3748', strokeWidth: 2},
           {type: 'circle', x: 480, y: 130, radius: 30, fillColor: '#4299e1', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 470, y: 135, text: 'Branch 1', fillColor: '#ffffff'},
+          {type: 'text', x: 460, y: 135, text: 'Branch 1', fillColor: '#ffffff'},
           {type: 'line', x1: 350, y1: 200, x2: 450, y2: 250, strokeColor: '#2d3748', strokeWidth: 2},
           {type: 'circle', x: 480, y: 270, radius: 30, fillColor: '#48bb78', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 470, y: 275, text: 'Branch 2', fillColor: '#ffffff'}
+          {type: 'text', x: 460, y: 275, text: 'Branch 2', fillColor: '#ffffff'}
         ];
         break;
       case 'timeline':
@@ -101,22 +102,22 @@ function App() {
           {type: 'line', x1: 50, y1: 200, x2: 550, y2: 200, strokeColor: '#2d3748', strokeWidth: 3},
           {type: 'circle', x: 150, y: 200, radius: 8, fillColor: '#4299e1', strokeColor: '#2d3748', strokeWidth: 2},
           {type: 'rectangle', x: 100, y: 120, width: 100, height: 40, fillColor: '#4299e1', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 150, y: 145, text: 'Phase 1', fillColor: '#ffffff'},
+          {type: 'text', x: 130, y: 145, text: 'Phase 1', fillColor: '#ffffff'},
           {type: 'circle', x: 350, y: 200, radius: 8, fillColor: '#48bb78', strokeColor: '#2d3748', strokeWidth: 2},
           {type: 'rectangle', x: 300, y: 120, width: 100, height: 40, fillColor: '#48bb78', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 350, y: 145, text: 'Phase 2', fillColor: '#ffffff'}
+          {type: 'text', x: 330, y: 145, text: 'Phase 2', fillColor: '#ffffff'}
         ];
         break;
       case 'org':
         newElements = [
           {type: 'rectangle', x: 250, y: 50, width: 100, height: 60, fillColor: '#9f7aea', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 300, y: 85, text: 'CEO', fillColor: '#ffffff'},
+          {type: 'text', x: 285, y: 85, text: 'CEO', fillColor: '#ffffff'},
           {type: 'line', x1: 300, y1: 110, x2: 200, y2: 170, strokeColor: '#2d3748', strokeWidth: 2},
           {type: 'line', x1: 300, y1: 110, x2: 400, y2: 170, strokeColor: '#2d3748', strokeWidth: 2},
           {type: 'rectangle', x: 150, y: 180, width: 100, height: 60, fillColor: '#4299e1', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 200, y: 215, text: 'Manager A', fillColor: '#ffffff'},
+          {type: 'text', x: 170, y: 215, text: 'Manager A', fillColor: '#ffffff'},
           {type: 'rectangle', x: 350, y: 180, width: 100, height: 60, fillColor: '#48bb78', strokeColor: '#2d3748', strokeWidth: 2},
-          {type: 'text', x: 400, y: 215, text: 'Manager B', fillColor: '#ffffff'}
+          {type: 'text', x: 370, y: 215, text: 'Manager B', fillColor: '#ffffff'}
         ];
         break;
       default:
@@ -133,7 +134,7 @@ function App() {
 
   const handleUndoLast = () => {
     if (planningCanvasInstance.current) {
-      planningCanvasInstance.current.undoLast(); // Call method on the class instance
+      planningCanvasInstance.current.undoLast();
     }
   };
 
@@ -188,12 +189,6 @@ function App() {
         />
         <CanvasContainer
           canvasRef={canvasRef}
-          elements={elements}
-          setElements={setElements} // Pass setter to allow canvas to update elements
-          currentTool={currentTool}
-          fillColor={fillColor}
-          strokeColor={strokeColor}
-          strokeWidth={strokeWidth}
           gridVisible={gridVisible}
           snapToGrid={snapToGrid}
           onClearCanvas={handleClearCanvas}
@@ -202,7 +197,7 @@ function App() {
           onZoomOut={handleZoomOut}
           onToggleGrid={handleToggleGrid}
           onToggleSnap={handleToggleSnap}
-          planningCanvasInstance={planningCanvasInstance} // Pass the ref to the instance
+          planningCanvasInstance={planningCanvasInstance}
         />
       </div>
     </div>
